@@ -1,5 +1,3 @@
-{%- assign step_count = section.settings.step_count | plus: 0 -%}
-
 <section class="hp-instructions" data-hp-instructions>
   <div class="content-wrapper">
     <div class="heading">
@@ -30,6 +28,23 @@
     </div>
 
     {%- for block in section.blocks -%}
+      {%- comment -%} Steps with an image or content are shown; empty steps are skipped. {%- endcomment -%}
+      {%- liquid
+        assign step_count = 0
+        for i in (1..4)
+          assign image_key = 'image_' | append: i
+          assign content_key = 'content_' | append: i
+          if block.settings[image_key] != blank or block.settings[content_key] != blank
+            assign step_count = step_count | plus: 1
+          endif
+        endfor
+        assign step_number = 0
+        if step_count > 3
+          assign image_sizes = '(min-width: 1025px) min(320px, 23vw), (min-width: 769px) 23vw, 300px'
+        else
+          assign image_sizes = '(min-width: 1025px) min(420px, 30vw), (min-width: 769px) 31vw, 300px'
+        endif
+      -%}
       <div
         class="instruction-wrapper"
         id="InstructionsPanel-{{ block.id }}"
@@ -42,7 +57,7 @@
           hidden
         {% endunless %}
       >
-        {%- for i in (1..step_count) -%}
+        {%- for i in (1..4) -%}
           {%- liquid
             assign image_key = 'image_' | append: i
             assign content_key = 'content_' | append: i
@@ -50,6 +65,7 @@
             assign step_content = block.settings[content_key]
           -%}
           {%- if step_image != blank or step_content != blank -%}
+            {%- assign step_number = step_number | plus: 1 -%}
             <div class="instruction-card">
               <div class="image">
                 {%- if step_image != blank -%}
@@ -60,14 +76,14 @@
                       loading: 'lazy',
                       alt: step_image.alt,
                       widths: '300, 420, 600, 840',
-                      sizes: '(min-width: 1025px) min(420px, 30vw), (min-width: 769px) 31vw, 300px'
+                      sizes: image_sizes
                   }}
                 {%- endif -%}
-                <span class="step-badge" aria-hidden="true">{{ i }}</span>
+                <span class="step-badge" aria-hidden="true">{{ step_number }}</span>
               </div>
               {%- if step_content != blank -%}
                 <div class="content">
-                  <span class="visually-hidden">Step {{ i }}:</span>
+                  <span class="visually-hidden">Step {{ step_number }}:</span>
                   {{ step_content }}
                 </div>
               {%- endif -%}
@@ -89,15 +105,8 @@
         "label": "Heading"
       },
       {
-        "id": "step_count",
-        "type": "select",
-        "label": "Steps to show",
-        "options": [
-          { "value": "3", "label": "3" },
-          { "value": "4", "label": "4" }
-        ],
-        "default": "3",
-        "info": "Step numbers are added automatically. In each step, use a heading (H4) for the title and a paragraph for the note."
+        "type": "paragraph",
+        "content": "Each tab shows the steps that have an image or content (up to 4); empty steps are skipped. Step numbers are added automatically. In each step, use a heading (H4) for the title and a paragraph for the note."
       }
     ],
     "blocks": [
@@ -155,7 +164,7 @@
           {
             "type": "header",
             "content": "Step 4",
-            "info": "Only shown when \"Steps to show\" is set to 4."
+            "info": "Optional. Leave empty to show 3 steps."
           },
           {
             "id": "image_4",
