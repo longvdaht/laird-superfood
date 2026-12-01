@@ -168,6 +168,28 @@
         font-size: 16px;
         line-height: 20px;
       }
+
+      .handle {
+        font-size: 14px;
+        line-height: 18px;
+      }
+    }
+
+    /* Mobile page margin is 20px in Figma (theme default 16px) */
+    @media (max-width: 749px) {
+      --page-margin: 20px;
+    }
+  }
+
+  /* The Instafeed app section right after this heading: same 20px mobile margin, 8px corners */
+  .shopify-section:has(> section.hp-instafeed-heading) + .shopify-section {
+    #insta-feed .instafeed-new-layout-item {
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 749px) {
+      --page-margin: 20px;
     }
   }
 {% endstylesheet %}

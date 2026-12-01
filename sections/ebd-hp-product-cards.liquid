@@ -1,59 +1,101 @@
-<div class="ebd-hp-product-cards">
+{%- liquid
+  assign tab_blocks = section.blocks | where: 'type', 'tab'
+  assign product_blocks = section.blocks | where: 'type', 'Product'
+-%}
+
+{%- capture product_block_slides -%}
+  {%- for block in product_blocks -%}
+    {%- liquid
+      assign product = all_products[block.settings.product]
+      assign show_new_look = false
+      if block.settings.new_look or block.settings.new_product
+        assign show_new_look = true
+      endif
+    -%}
+    {%- render 'ebd-hp-product-card',
+      product: product,
+      section_id: section.id,
+      card_id: block.id,
+      block: block,
+      best_seller: block.settings.best_seller,
+      new_recipe: block.settings.new_recipe,
+      new_look: show_new_look,
+      attributes: block.shopify_attributes
+    -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+<div class="ebd-hp-product-cards" data-hp-product-cards>
   <div class="content-wrapper">
-    <h2 class="darkblue">{{ section.settings.heading }}</h2>
-    <div class="swiper cards-wrapper">
-      <div class="swiper-wrapper">
-        {% for block in section.blocks %}
-          {% assign product = all_products[block.settings.product] %}
-          <div class="swiper-slide" {{ block.shopify_attributes }}>
-            <a href="{{ product.url }}" class="slide-wrapper">
-              <div class="badges-wrapper">
-                {% if block.settings.best_seller %}
-                  <div class="badge best-seller">
-                    BEST SELLER
-                  </div>
-                {% endif %}
-                {% if block.settings.new_recipe %}
-                  <div class="badge new-recipe">
-                    NEW RECIPE
-                  </div>
-                {% endif %}
-                {% if block.settings.new_look %}
-                  <div class="badge new-look">
-                    NEW LOOK
-                  </div>
-                {% endif %}
-                {% if block.settings.new_product %}
-                  <div class="badge new-look">
-                    NEW LOOK
-                  </div>
-                {% endif %}
-              </div>
-              <div class="media">
-                {%- if product.featured_image != blank -%}
-                  <img
-                    loading="lazy"
-                    src="{{ product.featured_image | image_url: width: 640 }}"
-                    srcset="{{ product.featured_image | image_url: width: 320 }} 320w, {{ product.featured_image | image_url: width: 640 }} 640w, {{ product.featured_image | image_url: width: 960 }} 960w"
-                    sizes="(min-width: 1400px) 25vw, (min-width: 769px) 35vw, 320px"
-                    alt="{{ product.featured_image.alt | default: product.title | escape }}"
-                    class="product-image"
-                    width="{{ product.featured_image.width }}"
-                    height="{{ product.featured_image.height }}"
-                  >
-                {%- endif -%}
-              </div>
-              <div class="details">
-                {% render 'product-card-rating', product: product, count_suffix: 'reviews' %}
-                <h4 class="title darkblue">{{ product.title }}</h4>
-                <p class="price">{{ product.variants.first.price | money }}</p>
-              </div>
-            </a>
-          </div>
-        {% endfor %}
-      </div>
-      <div class="swiper-scrollbar swiper-scrollbar-darkblue"></div>
+    <div class="heading">
+      <h2 class="darkblue">{{ section.settings.heading }}</h2>
+
+      {%- if tab_blocks.size > 1 -%}
+        <div class="toggles" role="tablist" aria-label="{{ section.settings.heading | escape }}">
+          {%- for tab in tab_blocks -%}
+            <button
+              type="button"
+              class="product-cards-toggle{% if forloop.first %} active{% endif %}"
+              role="tab"
+              id="ProductCardsTab-{{ tab.id }}"
+              aria-controls="ProductCardsPanel-{{ tab.id }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              {% unless forloop.first %}
+                tabindex="-1"
+              {% endunless %}
+              {{ tab.shopify_attributes }}
+            >
+              {{- tab.settings.label -}}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
     </div>
+
+    {%- if tab_blocks.size > 0 -%}
+      {%- comment -%} One slider per pill: a collection, or the Product blocks when no collection is picked {%- endcomment -%}
+      {%- for tab in tab_blocks -%}
+        <div
+          class="product-cards-panel"
+          id="ProductCardsPanel-{{ tab.id }}"
+          {% if tab_blocks.size > 1 %}
+            role="tabpanel"
+            aria-labelledby="ProductCardsTab-{{ tab.id }}"
+          {% endif %}
+          {% unless forloop.first %}
+            hidden
+          {% endunless %}
+        >
+          <div class="swiper cards-wrapper">
+            <div class="swiper-wrapper">
+              {%- if tab.settings.collection != blank -%}
+                {%- for product in tab.settings.collection.products limit: tab.settings.limit -%}
+                  {%- assign card_id = tab.id | append: '-' | append: product.id -%}
+                  {%- render 'ebd-hp-product-card',
+                    product: product,
+                    section_id: section.id,
+                    card_id: card_id,
+                    block: tab,
+                    badges_from_tags: true
+                  -%}
+                {%- endfor -%}
+              {%- else -%}
+                {{ product_block_slides }}
+              {%- endif -%}
+            </div>
+            <div class="swiper-scrollbar swiper-scrollbar-darkblue"></div>
+          </div>
+        </div>
+      {%- endfor -%}
+    {%- else -%}
+      <div class="swiper cards-wrapper">
+        <div class="swiper-wrapper">
+          {{ product_block_slides }}
+        </div>
+        <div class="swiper-scrollbar swiper-scrollbar-darkblue"></div>
+      </div>
+    {%- endif -%}
+
     {%- if section.settings.button_label != blank -%}
       <div class="button-wrapper">
         <a href="{{ section.settings.button_url | default: routes.all_products_collection_url }}" class="btn btn-outline">
@@ -63,8 +105,6 @@
     {%- endif -%}
   </div>
 </div>
-
-
 
 {% schema %}
   {
@@ -87,9 +127,40 @@
         "type": "url",
         "label": "Button link",
         "info": "Defaults to all products."
+      },
+      {
+        "type": "paragraph",
+        "content": "Add Tab blocks to show collection pills above the slider (e.g. Best Sellers, Laird's Favorites). A tab without a collection shows the Product blocks. With no Tab blocks, the slider shows the Product blocks only."
       }
     ],
     "blocks": [
+      {
+        "type": "tab",
+        "name": "Tab",
+        "settings": [
+          {
+            "id": "label",
+            "type": "text",
+            "label": "Label",
+            "default": "Best Sellers"
+          },
+          {
+            "id": "collection",
+            "type": "collection",
+            "label": "Collection",
+            "info": "Leave empty to show the Product blocks in this tab. Badges come from product tags: Best Seller, New Recipe, New Look."
+          },
+          {
+            "id": "limit",
+            "type": "range",
+            "label": "Products to show",
+            "min": 2,
+            "max": 16,
+            "step": 1,
+            "default": 8
+          }
+        ]
+      },
       {
         "type": "Product",
         "name": "Product",
@@ -151,9 +222,14 @@
       gap: 36px;
       align-items: stretch;
 
-      > .swiper {
+      > .swiper,
+      .product-cards-panel {
         width: 100%;
         min-width: 0;
+      }
+
+      .product-cards-panel[hidden] {
+        display: none;
       }
 
       h2 {
@@ -162,9 +238,112 @@
       }
     }
 
+    /* Figma V2 "Fan Favorites": heading, then the collection pills 16px below */
+    .heading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* same pills as One Week To A Better Habit */
+    .product-cards-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 25px;
+      border: 2px solid var(--color-darkblue);
+      border-radius: 50px;
+      background-color: white;
+      color: var(--color-darkblue);
+      font: inherit;
+      font-size: 13.3px;
+      line-height: 16px;
+      font-weight: 600;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.3s ease, color 0.3s ease;
+
+      &:hover,
+      &.active {
+        background-color: var(--color-darkblue);
+        color: white;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-darkblue);
+        outline-offset: 3px;
+      }
+    }
+
     .swiper-slide {
       position: relative;
       height: auto;
+
+      product-card {
+        display: block;
+        height: 100%;
+      }
+
+      /* Covers the square image only, so the button sits on its bottom-right corner (Figma: 10px / 11px). */
+      .quick-add-wrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 100%;
+        aspect-ratio: 1;
+        pointer-events: none;
+      }
+
+      /* Several variants: only the button that opens the quick add dialog (as on product cards) */
+      .quick-add__product-form-component--multi-variant .quick-add__button--add {
+        display: none;
+      }
+
+      /* sized explicitly: the form inside is a size container, so it cannot grow to fit the button */
+      .quick-add {
+        display: none;
+        inset: auto 10px 11px auto;
+        width: 36px;
+        height: 36px;
+      }
+
+      .quick-add__button {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 8px;
+        background-color: white;
+        color: rgba(0, 0, 0, 0.81);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+
+        .add-to-cart-text {
+          margin: 0;
+          padding: 0;
+        }
+
+        .svg-wrapper,
+        svg {
+          width: 20px;
+          height: 20px;
+        }
+
+        /* icon-only button: never expand to show the "Add" label */
+        .add-to-cart-text__content {
+          display: none;
+        }
+      }
 
       .slide-wrapper {
         display: flex;
@@ -183,7 +362,7 @@
           .badge {
             padding: 10px;
             font-size: 12px;
-            line-height: 14px;
+            line-height: 1;
             font-weight: 700;
             color: white;
 
@@ -242,7 +421,7 @@
             margin: 0;
             color: var(--color-mediumblue);
             font-size: 16px;
-            line-height: 19px;
+            line-height: 1;
             font-weight: 600;
           }
         }
@@ -277,6 +456,10 @@
     @media (max-width: 768px) {
       padding: 36px 20px;
 
+      .swiper-slide .quick-add {
+        display: flex;
+      }
+
       .content-wrapper {
         gap: 24px;
 
@@ -285,23 +468,42 @@
         }
       }
 
+      .heading {
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .toggles {
+        justify-content: flex-start;
+        gap: 8px;
+      }
+
+      .product-cards-toggle {
+        padding: 8px 16px;
+        border-width: 1.5px;
+        font-size: 13px;
+        line-height: 15px;
+        font-weight: 500;
+      }
+
     }
   }
 {% endstylesheet %}
 
 {% javascript %}
-  document.addEventListener('DOMContentLoaded', function () {
-    var swiper = new Swiper('.ebd-hp-product-cards .swiper', {
+  (function () {
+    var swiperOptions = {
       slidesPerView: 1.1,
       spaceBetween: 12,
       watchOverflow: true,
-      scrollbar: {
-        el: '.ebd-hp-product-cards .swiper-scrollbar',
-        draggable: true,
-      },
+      /* sliders in hidden tabs measure themselves again once their tab is shown */
+      observer: true,
+      observeParents: true,
       breakpoints: {
         1400: {
-          slidesPerView: 4
+          slidesPerView: 4,
+          /* 4 x 320px cards across the 1360px content width at 1440 (Figma) */
+          spaceBetween: 80 / 3
         },
         1200: {
           slidesPerView: 3.25
@@ -315,7 +517,92 @@
         600: {
           slidesPerView: 1.85
         }
-      },
+      }
+    };
+
+    function initSection(section) {
+      if (typeof Swiper === 'undefined') return;
+
+      section.querySelectorAll('.swiper').forEach(function (el) {
+        if (el.swiper) return;
+        new Swiper(el, Object.assign({}, swiperOptions, {
+          scrollbar: {
+            el: el.querySelector('.swiper-scrollbar'),
+            draggable: true
+          }
+        }));
+      });
+
+      var tabs = Array.prototype.slice.call(section.querySelectorAll('.product-cards-toggle'));
+      if (!tabs.length || section.dataset.tabsReady) return;
+      section.dataset.tabsReady = 'true';
+
+      function select(tab, focus) {
+        tabs.forEach(function (other) {
+          var isActive = other === tab;
+          var panel = document.getElementById(other.getAttribute('aria-controls'));
+          other.classList.toggle('active', isActive);
+          other.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          other.tabIndex = isActive ? 0 : -1;
+          if (panel) {
+            panel.hidden = !isActive;
+            var slider = panel.querySelector('.swiper');
+            if (isActive && slider && slider.swiper) {
+              slider.swiper.update();
+              slider.swiper.slideTo(0, 0);
+            }
+          }
+        });
+        if (focus) tab.focus();
+      }
+
+      section.hpSelectTab = select;
+
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+          select(tab, false);
+        });
+
+        tab.addEventListener('keydown', function (event) {
+          var next = null;
+          if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+          if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+          if (event.key === 'Home') next = tabs[0];
+          if (event.key === 'End') next = tabs[tabs.length - 1];
+          if (next) {
+            event.preventDefault();
+            select(next, true);
+          }
+        });
+      });
+    }
+
+    function initAll(root) {
+      root = root || document;
+      if (root.matches && root.matches('[data-hp-product-cards]')) {
+        initSection(root);
+        return;
+      }
+      root.querySelectorAll('[data-hp-product-cards]').forEach(initSection);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        initAll();
+      });
+    } else {
+      initAll();
+    }
+
+    /* Theme editor: init re-rendered sections and show the tab of the selected Tab block */
+    document.addEventListener('shopify:section:load', function (event) {
+      initAll(event.target);
     });
-  });
+
+    document.addEventListener('shopify:block:select', function (event) {
+      var tab = event.target.closest('.product-cards-toggle');
+      var section = event.target.closest('[data-hp-product-cards]');
+      if (tab && section && section.hpSelectTab) section.hpSelectTab(tab, false);
+    });
+  })();
 {% endjavascript %}

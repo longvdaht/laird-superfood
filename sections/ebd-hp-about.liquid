@@ -342,6 +342,12 @@
       gap: 24px;
     }
 
+    /* flex so the box is as tall as the button; as a block it was one text line (20px) high and
+       the 44px button overflowed it, which ate into the spacing above and below */
+    .hp-about__link {
+      display: flex;
+    }
+
     .hp-about__text {
       display: flex;
       flex-direction: column;
@@ -605,8 +611,9 @@
           border-radius: 12px;
         }
 
+        /* Figma: 117px wide, 18px past the left edge and 12px below the video */
         img.product-image {
-          left: 5px;
+          left: -18px;
           bottom: -12px;
           width: 117px;
         }

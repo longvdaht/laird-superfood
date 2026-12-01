@@ -370,7 +370,7 @@
         flex-wrap: wrap;
         gap: 4px;
         font-size: 16px;
-        line-height: 19px;
+        line-height: 1;
 
         .price {
           color: var(--color-mediumblue);
@@ -406,6 +406,11 @@
 
       .content-wrapper {
         gap: 24px;
+
+        /* 45px between the cards and the button on mobile */
+        .link-wrapper {
+          margin-top: 21px;
+        }
 
         .heading {
           h2 {

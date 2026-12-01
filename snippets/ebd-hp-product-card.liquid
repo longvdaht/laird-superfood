@@ -1,0 +1,79 @@
+{%- comment -%}
+  One product slide of the HP Product Cards section (Laird's Favorites).
+
+  @param {object} product - The product
+  @param {string} section_id - The section ID
+  @param {string} card_id - Unique ID for the card link inside the page
+  @param {object} [block] - Block passed to the quick add form (keeps its form IDs unique per tab)
+  @param {boolean} [best_seller] - Show the BEST SELLER badge
+  @param {boolean} [new_recipe] - Show the NEW RECIPE badge
+  @param {boolean} [new_look] - Show the NEW LOOK badge
+  @param {boolean} [badges_from_tags] - Also show badges from product tags: "Best Seller", "New Recipe", "New Look"
+  @param {string} [attributes] - Extra attributes for the slide (e.g. block.shopify_attributes)
+{%- endcomment -%}
+{%- liquid
+  if badges_from_tags
+    for tag in product.tags
+      assign tag_handle = tag | handleize
+      case tag_handle
+        when 'best-seller'
+          assign best_seller = true
+        when 'new-recipe'
+          assign new_recipe = true
+        when 'new-look'
+          assign new_look = true
+      endcase
+    endfor
+  endif
+-%}
+<div class="swiper-slide" {{ attributes }}>
+  {%- comment -%}
+    product-card + quick-add are Horizon's own components (same as collection cards): the
+    round add-to-cart button adds a single-variant product directly and opens the quick add
+    dialog to pick a variant otherwise. Shown on mobile only, per Figma.
+  {%- endcomment -%}
+  <product-card class="hp-product-card" data-product-id="{{ product.id }}">
+    <a
+      href="{{ product.url }}"
+      class="slide-wrapper"
+      id="HpProductCardLink-{{ card_id }}"
+      ref="productCardLink"
+    >
+      <div class="badges-wrapper">
+        {%- if best_seller -%}
+          <div class="badge best-seller">BEST SELLER</div>
+        {%- endif -%}
+        {%- if new_recipe -%}
+          <div class="badge new-recipe">NEW RECIPE</div>
+        {%- endif -%}
+        {%- if new_look -%}
+          <div class="badge new-look">NEW LOOK</div>
+        {%- endif -%}
+      </div>
+      <div class="media">
+        {%- if product.featured_image != blank -%}
+          <img
+            loading="lazy"
+            src="{{ product.featured_image | image_url: width: 640 }}"
+            srcset="{{ product.featured_image | image_url: width: 320 }} 320w, {{ product.featured_image | image_url: width: 640 }} 640w, {{ product.featured_image | image_url: width: 960 }} 960w"
+            sizes="(min-width: 1400px) 25vw, (min-width: 769px) 35vw, 320px"
+            alt="{{ product.featured_image.alt | default: product.title | escape }}"
+            class="product-image"
+            width="{{ product.featured_image.width }}"
+            height="{{ product.featured_image.height }}"
+          >
+        {%- endif -%}
+      </div>
+      <div class="details">
+        {% render 'product-card-rating', product: product, count_suffix: 'reviews' %}
+        <h4 class="title darkblue">{{ product.title }}</h4>
+        <p class="price">{{ product.variants.first.price | money }}</p>
+      </div>
+    </a>
+    {%- if product != blank -%}
+      <div class="quick-add-wrapper">
+        {%- render 'quick-add', product: product, section_id: section_id, block: block -%}
+      </div>
+    {%- endif -%}
+  </product-card>
+</div>

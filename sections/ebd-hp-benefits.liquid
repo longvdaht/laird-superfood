@@ -179,7 +179,7 @@ section.hp-benefits {
     }
   }
 
-  /* +/− icon, only on touch layouts (see media queries) */
+  /* +/− icon: tablet and mobile only (Figma). Wider touch screens still open a card on tap. */
   .benefit__icon {
     position: relative;
     flex: none;
@@ -270,12 +270,6 @@ section.hp-benefits {
 
     &.swiper-scrollbar-lock {
       display: none;
-    }
-  }
-
-  @media (hover: none) {
-    .benefit__icon {
-      display: block;
     }
   }
 
