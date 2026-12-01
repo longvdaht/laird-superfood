@@ -112,6 +112,7 @@
       "blocks": {
         "slide_8CF4Bx": {
           "type": "slide",
+          "disabled": true,
           "settings": {
             "media_type_desktop": "image",
             "image_desktop": "shopify://shop_images/LSF_Fall_Homepage_Banner_-_2000x1080_-_2-2_1.jpg",
@@ -189,7 +190,6 @@
         },
         "slide_xU7Pwn": {
           "type": "slide",
-          "disabled": true,
           "settings": {
             "media_type_desktop": "image",
             "image_desktop": "shopify://shop_images/Standard_JPG-LSF_Homepage_Banner_-_2000x1080_-_Electrolyte-Orange.jpg",
@@ -228,7 +228,7 @@
             "h2_color_desktop": "#003349",
             "body_text_desktop": "<p>Your favorite coconut water Americano. Instantly. Anywhere. Anytime.</p>",
             "body_color_desktop": "#003349",
-            "button_1_label_desktop": "TRY IT & SAVE 30%",
+            "button_1_label_desktop": "TRY NOW",
             "button_1_link": "shopify://collections/electrolyte-coffee",
             "button_1_background_desktop": "#003349",
             "button_1_text_color_desktop": "#ffffff",
@@ -245,7 +245,7 @@
             "h2_color_mobile": "#003349",
             "body_text_mobile": "<p>Your favorite coconut water Americano. Instantly. Anywhere. Anytime.</p>",
             "body_color_mobile": "#003349",
-            "button_1_label_mobile": "TRY IT & SAVE 30%",
+            "button_1_label_mobile": "TRY NOW",
             "button_1_background_mobile": "#003349",
             "button_1_text_color_mobile": "",
             "button_2_label_mobile": "SHOP ALL",
