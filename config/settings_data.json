@@ -64,7 +64,7 @@
     "show_add_discount_code": true,
     "show_installments": false,
     "show_accelerated_checkout_buttons": false,
-    "cart_announcement_enable": true,
+    "cart_announcement_enable": false,
     "cart_announcement_text": "<p>30% OFF ENDS IN A FEW HOURS</p>",
     "cart_announcement_background": "#E90044",
     "cart_announcement_text_color": "#FFFFFF",
