@@ -72,7 +72,7 @@
     "cart_free_shipping_threshold": 70,
     "cart_free_shipping_label": "Free Shipping",
     "cart_gwp_enable": true,
-    "cart_gwp_threshold": 70,
+    "cart_gwp_threshold": 100,
     "cart_gwp_label": "Free Gift",
     "cart_gwp_product": "frother-free-gift",
     "cart_gwp_variant_id": "",
