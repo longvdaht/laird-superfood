@@ -92,10 +92,11 @@
     border-top: 1px solid var(--color-darkblue);
     border-bottom: 1px solid var(--color-darkblue);
 
+    /* Desktop: label on the left edge, logos spread to the right edge (40px page padding) */
     .content-wrapper {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       gap: 50px;
       max-width: 1360px;
       margin: 0 auto;
@@ -114,12 +115,15 @@
 
     .hp-find-us__strip {
       display: flex;
+      flex: 1 1 auto;
       min-width: 0;
     }
 
     .hp-find-us__track {
       display: flex;
+      flex: 1 1 auto;
       align-items: center;
+      justify-content: space-between;
       gap: clamp(24px, 3.5vw, 50px);
       margin: 0;
       padding: 0;
@@ -148,7 +152,17 @@
       }
     }
 
-    /* Mobile/tablet: label on top, logos scroll sideways in a loop */
+    @media (min-width: 1025px) {
+      /* the last logo's artwork sits on the right edge */
+      .hp-find-us__logo:last-child {
+        justify-content: flex-end;
+      }
+    }
+
+    /* Mobile/tablet: label on top, logos scroll sideways in a loop.
+       The loop moves each track by its own width, so that width must be exact: fixed-width logos
+       and margins instead of flex gap/padding (Safari on iPad measured the track too narrow, and
+       the copy overlapped the last logos). */
     @media (max-width: 1024px) {
       padding: 35px 0 20px;
 
@@ -172,10 +186,13 @@
 
       .hp-find-us__track,
       .hp-find-us__track--clone {
+        --find-us-gap: 32px;
+
         display: flex;
         flex: none;
-        gap: 32px;
-        padding-right: 32px;
+        justify-content: flex-start;
+        gap: 0;
+        padding-right: 0;
         animation: hp-find-us-scroll var(--find-us-speed, 30s) linear infinite;
       }
 
@@ -184,7 +201,13 @@
       }
 
       .hp-find-us__logo {
-        flex: 0 0 135px;
+        flex: none;
+        width: 135px;
+        margin-right: var(--find-us-gap);
+
+        img {
+          max-width: 135px;
+        }
       }
     }
 
@@ -192,8 +215,7 @@
     @media (min-width: 769px) and (max-width: 1024px) {
       .hp-find-us__track,
       .hp-find-us__track--clone {
-        gap: 40px;
-        padding-right: 40px;
+        --find-us-gap: 40px;
       }
     }
 

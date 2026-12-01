@@ -41,7 +41,7 @@
 
       {%- if section.settings.link_url != blank and section.settings.link_label != blank -%}
         <div class="link-wrapper">
-          <a href="{{ section.settings.link_url }}" class="btn">{{ section.settings.link_label }}</a>
+          <a href="{{ section.settings.link_url }}" class="btn btn-outline">{{ section.settings.link_label }}</a>
         </div>
       {%- endif -%}
     </div>
@@ -165,7 +165,9 @@
       max-width: 1310px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(0, 500fr) minmax(0, 669fr);
+      /* Figma: heading 500px, list 669px, pushed to the two sides */
+      grid-template-columns: minmax(0, 500px) minmax(0, 669px);
+      justify-content: space-between;
       align-items: start;
       gap: 45px;
     }
@@ -192,7 +194,7 @@
 
     .hp-faqs__item {
       padding: 15px 0;
-      border-bottom: 1px solid rgba(0, 51, 73, 0.15);
+      border-bottom: 1px solid #dbe3e7;
 
       &:first-child {
         padding-top: 0;
@@ -283,7 +285,9 @@
       }
     }
 
+    /* flex so the button's own padding counts: 40px below the last question row (Figma) */
     .link-wrapper {
+      display: flex;
       margin-top: 25px;
     }
 
@@ -311,6 +315,7 @@
       }
 
       .content-wrapper {
+        grid-template-columns: minmax(0, 500fr) minmax(0, 669fr);
         gap: 30px;
       }
 
@@ -333,7 +338,11 @@
 
       .content-wrapper {
         grid-template-columns: minmax(0, 1fr);
-        gap: 15px;
+        gap: 20px;
+      }
+
+      .hp-faqs__heading {
+        gap: 12px;
       }
 
       .hp-faqs__eyebrow {
@@ -348,13 +357,11 @@
 
       .hp-faqs__item {
         padding: 10px 0;
-
-        &:first-child {
-          padding-top: 10px;
-        }
       }
 
+      /* the icon lines up with the first line of a wrapped question (Figma) */
       .hp-faqs__toggle {
+        align-items: flex-start;
         font-size: 16px;
         line-height: 20px;
         color: var(--color-darkblue);

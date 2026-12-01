@@ -6,7 +6,18 @@
         {% for block in section.blocks %}
           {% assign product = all_products[block.settings.product] %}
           <div class="swiper-slide" {{ block.shopify_attributes }}>
-            <a href="{{ product.url }}" class="slide-wrapper">
+            {%- comment -%}
+              product-card + quick-add are Horizon's own components (same as collection cards): the
+              round add-to-cart button adds a single-variant product directly and opens the quick add
+              dialog to pick a variant otherwise. Shown on mobile only, per Figma.
+            {%- endcomment -%}
+            <product-card class="hp-product-card" data-product-id="{{ product.id }}">
+            <a
+              href="{{ product.url }}"
+              class="slide-wrapper"
+              id="HpProductCardLink-{{ section.id }}-{{ block.id }}"
+              ref="productCardLink"
+            >
               <div class="badges-wrapper">
                 {% if block.settings.best_seller %}
                   <div class="badge best-seller">
@@ -49,6 +60,12 @@
                 <p class="price">{{ product.variants.first.price | money }}</p>
               </div>
             </a>
+            {%- if product != blank -%}
+              <div class="quick-add-wrapper">
+                {%- render 'quick-add', product: product, section_id: section.id, block: block -%}
+              </div>
+            {%- endif -%}
+            </product-card>
           </div>
         {% endfor %}
       </div>
@@ -166,6 +183,62 @@
       position: relative;
       height: auto;
 
+      product-card {
+        display: block;
+        height: 100%;
+      }
+
+      /* Covers the square image only, so the button sits on its bottom-right corner (Figma: 10px / 11px). */
+      .quick-add-wrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 100%;
+        aspect-ratio: 1;
+        pointer-events: none;
+      }
+
+      /* Several variants: only the button that opens the quick add dialog (as on product cards) */
+      .quick-add__product-form-component--multi-variant .quick-add__button--add {
+        display: none;
+      }
+
+      /* sized explicitly: the form inside is a size container, so it cannot grow to fit the button */
+      .quick-add {
+        display: none;
+        inset: auto 10px 11px auto;
+        width: 36px;
+        height: 36px;
+      }
+
+      .quick-add__button {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 8px;
+        background-color: white;
+        color: rgba(0, 0, 0, 0.81);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+
+        .add-to-cart-text {
+          margin: 0;
+          padding: 0;
+        }
+
+        .svg-wrapper,
+        svg {
+          width: 20px;
+          height: 20px;
+        }
+
+        /* icon-only button: never expand to show the "Add" label */
+        .add-to-cart-text__content {
+          display: none;
+        }
+      }
+
       .slide-wrapper {
         display: flex;
         flex-direction: column;
@@ -183,7 +256,7 @@
           .badge {
             padding: 10px;
             font-size: 12px;
-            line-height: 14px;
+            line-height: 1;
             font-weight: 700;
             color: white;
 
@@ -242,7 +315,7 @@
             margin: 0;
             color: var(--color-mediumblue);
             font-size: 16px;
-            line-height: 19px;
+            line-height: 1;
             font-weight: 600;
           }
         }
@@ -277,6 +350,10 @@
     @media (max-width: 768px) {
       padding: 36px 20px;
 
+      .swiper-slide .quick-add {
+        display: flex;
+      }
+
       .content-wrapper {
         gap: 24px;
 
@@ -301,7 +378,9 @@
       },
       breakpoints: {
         1400: {
-          slidesPerView: 4
+          slidesPerView: 4,
+          /* 4 x 320px cards across the 1360px content width at 1440 (Figma) */
+          spaceBetween: 80 / 3
         },
         1200: {
           slidesPerView: 3.25
