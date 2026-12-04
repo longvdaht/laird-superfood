@@ -272,3 +272,32 @@ nothing has to be set twice.
 - **The theme price block on other templates.** `snippets/price.liquid` deliberately leaves the
   main product price alone, because the app's own block renders it. A template without that block
   shows the undiscounted price.
+
+## 5. Back in stock (Klaviyo)
+
+A "Notify me when available" button under the PDP buy buttons while the selected variant is sold
+out. It opens a popup that subscribes the email to that variant through Klaviyo's client API
+(`POST /client/back-in-stock-subscriptions`). Klaviyo sends the restock email.
+
+- Code: `snippets/back-in-stock.liquid` (rendered from `blocks/buy-buttons.liquid`) and
+  `assets/back-in-stock.js`. The button follows variant changes on the page.
+- Settings: **Theme settings → Back in stock**. You can toggle it, set the Klaviyo public API key
+  (site ID), and edit every text.
+
+### Klaviyo setup
+
+1. The Shopify integration must sync the catalog. Otherwise the variant is unknown to Klaviyo and
+   the sign-up fails with `404 variant_not_found`.
+2. Build a flow triggered by the **Subscribed to Back in Stock** metric. It needs a
+   **Back in stock** delay and a live email. Without a live flow, sign-ups are stored but nobody
+   is emailed.
+3. Do not publish Klaviyo's own "Back in stock" sign-up form as well. It injects a second button
+   through the app embed, on every theme.
+
+### What this does not cover
+
+- **Variants that keep selling when out of stock** count as available, so the button stays hidden.
+- **Products marked sold out with the `custom.sold_out` metafield** while they still have
+  inventory. Klaviyo only emails when inventory goes from 0 to above 0, so the theme does not
+  offer the button there either. Set inventory to 0 to get BIS on such a product.
+- **Product cards and quick add** do not show the button. It is on the PDP only.

@@ -1,0 +1,213 @@
+{%- doc -%}
+  Klaviyo back in stock: a "Notify me" button and an email dialog, shown while the selected
+  variant is sold out. Subscribes through Klaviyo's client API; the restock email comes from the
+  "Back in stock" flow in Klaviyo. Turned on and worded in Theme settings → Back in stock.
+
+  Visibility follows `variant.available`, so it stays hidden for variants that keep selling when
+  out of stock, and for products only marked sold out with the `custom.sold_out` metafield.
+
+  @param {object} product - The product on the page.
+  @param {string} [section_id] - The section id, to keep ids unique.
+{%- enddoc -%}
+
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign company_id = settings.back_in_stock_klaviyo_public_key | strip
+  assign uid = section_id | default: product.id | append: '-back-in-stock'
+-%}
+
+{%- if settings.back_in_stock_enabled and company_id != blank and product.gift_card? == false -%}
+  <script
+    src="{{ 'back-in-stock.js' | asset_url }}"
+    type="module"
+  ></script>
+
+  <back-in-stock-component
+    class="back-in-stock"
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ variant.id }}"
+    data-company-id="{{ company_id | escape }}"
+    data-success-text="{{ settings.back_in_stock_success_text | escape }}"
+    data-error-text="{{ settings.back_in_stock_error_text | escape }}"
+    {% if variant == blank or variant.available %}
+      hidden
+    {% endif %}
+  >
+    <button
+      type="button"
+      class="button button-secondary back-in-stock__trigger"
+      on:click="/showDialog"
+      aria-haspopup="dialog"
+    >
+      {{ settings.back_in_stock_button_text | escape }}
+    </button>
+
+    <dialog
+      ref="dialog"
+      class="back-in-stock__dialog dialog-modal color-{{ settings.popover_color_scheme }}"
+      scroll-lock
+      aria-labelledby="{{ uid }}-heading"
+    >
+      <h2
+        id="{{ uid }}-heading"
+        class="back-in-stock__heading h4"
+      >
+        {{ settings.back_in_stock_heading | escape }}
+      </h2>
+
+      {%- if settings.back_in_stock_description != blank -%}
+        <p class="back-in-stock__description">{{ settings.back_in_stock_description | escape }}</p>
+      {%- endif -%}
+
+      <form
+        ref="form"
+        class="back-in-stock__form"
+        on:submit="/handleSubmit"
+      >
+        <label
+          class="visually-hidden"
+          for="{{ uid }}-email"
+        >
+          {{- 'blocks.contact_form.email' | t -}}
+        </label>
+        <input
+          ref="email"
+          id="{{ uid }}-email"
+          class="field__input back-in-stock__input"
+          type="email"
+          name="email"
+          autocomplete="email"
+          placeholder="{{ 'blocks.contact_form.email' | t }}"
+          required
+          autofocus
+        >
+        <button
+          ref="submitButton"
+          type="submit"
+          class="button back-in-stock__submit"
+        >
+          {{ settings.back_in_stock_submit_text | escape }}
+        </button>
+      </form>
+
+      <p
+        ref="status"
+        class="back-in-stock__status"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></p>
+
+      <button
+        type="button"
+        on:click="/closeDialog"
+        class="button button-unstyled close-button back-in-stock__close"
+        aria-label="{{ 'accessibility.close_dialog' | t }}"
+      >
+        {{- 'icon-close.svg' | inline_asset_content -}}
+      </button>
+    </dialog>
+  </back-in-stock-component>
+{%- endif -%}
+
+{% stylesheet %}
+  .back-in-stock {
+    display: block;
+    width: 100%;
+    margin-block-start: var(--margin-sm, 12px);
+  }
+
+  .back-in-stock[hidden],
+  /* PDP only: desktop quick add clones the product grid, and a modal inside its modal breaks the scroll lock. */
+  #quick-add-modal-content .back-in-stock {
+    display: none;
+  }
+
+  /* Same height as the Add to cart / Sold out button above it. */
+  .back-in-stock__trigger,
+  .back-in-stock__input,
+  .back-in-stock__submit {
+    width: 100%;
+    height: var(--height-buy-buttons);
+    padding-block: 0;
+  }
+
+  .back-in-stock__trigger,
+  .back-in-stock__submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* `.dialog-modal` is a full screen sheet on mobile; this one is a small centered card everywhere. */
+  .back-in-stock__dialog.dialog-modal {
+    box-shadow: var(--shadow-popover);
+    border: var(--style-border-popover);
+    border-radius: var(--style-border-radius-popover);
+    background-color: var(--color-background);
+    padding: var(--padding-4xl) var(--padding-xl) var(--padding-xl);
+    width: min(480px, calc(100vw - 32px));
+    /* fit-content, not auto: a modal dialog is fixed with inset 0, so auto would stretch it. */
+    height: fit-content;
+    max-height: var(--modal-max-height);
+    margin: auto;
+
+    @media screen and (min-width: 750px) {
+      padding: var(--padding-5xl) var(--padding-4xl) var(--padding-4xl);
+    }
+  }
+
+  .back-in-stock__dialog[open] {
+    animation: modalSlideInTop var(--animation-speed) var(--animation-easing) forwards;
+  }
+
+  .back-in-stock__dialog.dialog-closing {
+    animation: modalSlideOutTop var(--animation-speed) var(--animation-easing) forwards;
+  }
+
+  .back-in-stock__heading {
+    margin: 0 0 var(--margin-xs, 8px);
+    padding-inline-end: var(--padding-xl);
+    font-size: 24px;
+    line-height: 1.2;
+
+    @media screen and (max-width: 749px) {
+      font-size: 20px;
+    }
+  }
+
+  .back-in-stock__description {
+    margin: 0 0 var(--margin-md, 16px);
+  }
+
+  .back-in-stock__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm, 12px);
+  }
+
+  .back-in-stock__form[hidden] {
+    display: none;
+  }
+
+  .back-in-stock__submit[aria-busy='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  .back-in-stock__status {
+    margin: var(--margin-sm, 12px) 0 0;
+  }
+
+  .back-in-stock__status[data-state='error'] {
+    color: var(--color-error, #b3261e);
+  }
+
+  .back-in-stock__close {
+    position: absolute;
+    top: var(--margin-2xs);
+    right: var(--margin-2xs);
+    opacity: 0.8;
+    animation: none;
+  }
+{% endstylesheet %}

@@ -162,6 +162,8 @@
         </div>
       {%- endform -%}
     </product-form-component>
+
+    {%- render 'back-in-stock', product: product, section_id: section.id -%}
   {%- else -%}
     <div class="product-form-buttons">
       <button
