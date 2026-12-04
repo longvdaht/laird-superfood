@@ -2219,6 +2219,64 @@
     ]
   },
   {
+    "name": "Back in stock",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "A \"Notify me\" button under the buy buttons while the selected variant is sold out. Sign-ups go to Klaviyo, which sends the restock email from its Back in stock flow."
+      },
+      {
+        "type": "checkbox",
+        "id": "back_in_stock_enabled",
+        "label": "Show back in stock button",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_klaviyo_public_key",
+        "label": "Klaviyo public API key",
+        "info": "Klaviyo → Settings → API keys → Public API Key / site ID (6 characters). Never a private key.",
+        "default": "tFDKNB"
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_button_text",
+        "label": "Button text",
+        "default": "Notify me when available"
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_heading",
+        "label": "Popup heading",
+        "default": "Get notified when it's back"
+      },
+      {
+        "type": "textarea",
+        "id": "back_in_stock_description",
+        "label": "Popup text",
+        "default": "Enter your email and we'll let you know as soon as this item is back in stock."
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_submit_text",
+        "label": "Submit button text",
+        "default": "Notify me"
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_success_text",
+        "label": "Success message",
+        "default": "You're on the list! We'll email you when it's back in stock."
+      },
+      {
+        "type": "text",
+        "id": "back_in_stock_error_text",
+        "label": "Error message",
+        "default": "Something went wrong. Please try again."
+      }
+    ]
+  },
+  {
     "name": "t:names.prices",
     "settings": [
       {
