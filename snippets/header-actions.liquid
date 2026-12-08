@@ -8,13 +8,12 @@
   {{- block.shopify_attributes -}}
 >
   {% if shop.customer_accounts_enabled %}
-    {% if customer %}
-      {% comment %} Logged in: go straight to the account portal (same as the "Orders" link) instead of opening the popover/drawer {% endcomment %}
-      {% render 'account-button', href: routes.account_url %}
-    {% else %}
-      {% render 'account-popover' %}
-      {% render 'account-drawer' %}
-    {% endif %}
+    {% comment %}
+      Rivo account redirect: the account icon opens the Rivo account portal (#rivo) for every visitor,
+      on desktop and mobile, instead of the theme's account popover/drawer.
+      (Ported from Rivo's change on "RIVO Copy of laird-superfood/main" #166165119011.)
+    {% endcomment %}
+    {% render 'account-button', href: '#rivo' %}
   {% endif %}
 
   {% if settings.cart_type == 'drawer' and template.name != 'cart' %}
