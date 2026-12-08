@@ -5,18 +5,30 @@
   @param {string} [popover_id] - The id of the popover to target
   @param {string} [popover_action] - The id of the popover to target
   @param {string} [attributes] - Additional attributes to add to the tag
+  @param {string} [href] - Renders the button as a plain link to this URL (no popover/dialog)
 {%- enddoc -%}
 
-{%- assign tag = tag | default: 'button' -%}
+{%- liquid
+  assign tag = tag | default: 'button'
+  if href != blank
+    assign tag = 'a'
+  endif
+-%}
 <{{ tag }}
-  class="account-button header-actions__action"
-  aria-label="{{ 'accessibility.account' | t }}"
-  aria-haspopup="dialog"
-  {%- if popover_id -%}
-    popovertarget="{{ popover_id }}"
-    popovertargetaction="{{ popover_action | default: 'toggle' }}"
-  {%- endif -%}
-  ref="trigger"
+  {% if href != blank %}
+    href="{{ href }}"
+    class="account-button account-button--link header-actions__action"
+    aria-label="{{ 'accessibility.account' | t }}"
+  {% else %}
+    class="account-button header-actions__action"
+    aria-label="{{ 'accessibility.account' | t }}"
+    aria-haspopup="dialog"
+    {%- if popover_id -%}
+      popovertarget="{{ popover_id }}"
+      popovertargetaction="{{ popover_action | default: 'toggle' }}"
+    {%- endif -%}
+    ref="trigger"
+  {% endif %}
   {{ attributes }}
 >
   {%- if customer.has_avatar? -%}
@@ -59,6 +71,10 @@
     align-content: center;
     transition: color var(--animation-speed) var(--animation-easing);
     anchor-name: --account-button-trigger;
+  }
+
+  .account-button--link {
+    text-decoration: none;
   }
 
   .account-button__avatar {
