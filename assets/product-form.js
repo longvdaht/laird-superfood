@@ -187,6 +187,11 @@ class ProductFormComponent extends Component {
     const variantIdInput = /** @type {HTMLInputElement | null} */ (this.querySelector('input[name="id"]'));
     if (!variantIdInput?.value) return 0;
 
+    // Nothing to update (e.g. the cross-sell "Add" forms in the cart drawer): skip the request.
+    // Every product form listens for cart:update, so without this each cart change fired one
+    // /cart.js per form on the page (13+ parallel requests on a PDP with the cart drawer).
+    if (!this.querySelector('quantity-selector-component') && !this.refs.quantityLabelCartCount) return 0;
+
     try {
       const response = await fetch('/cart.js');
       const cart = await response.json();

@@ -12,8 +12,10 @@
       Rivo account redirect: the account icon opens the Rivo account portal (#rivo) for every visitor,
       on desktop and mobile, instead of the theme's account popover/drawer.
       (Ported from Rivo's change on "RIVO Copy of laird-superfood/main" #166165119011.)
+      data-rivo-account-link: Rivo binds a click handler that opens the portal directly. A plain #rivo link
+      does nothing when the URL hash is already #rivo (e.g. right after login), because no hashchange fires.
     {% endcomment %}
-    {% render 'account-button', href: '#rivo' %}
+    {% render 'account-button', href: '#rivo', attributes: 'data-rivo-account-link="true"' %}
   {% endif %}
 
   {% if settings.cart_type == 'drawer' and template.name != 'cart' %}

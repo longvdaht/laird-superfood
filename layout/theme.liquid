@@ -12,12 +12,15 @@
     {%- endif -%}
 
     {% comment %} This a way to wait for main content to load when navigating to a new page so that the view transitions can work consistently {% endcomment %}
+    {%- comment -%} Presidio perf: only block render for view transitions when page transitions are enabled {%- endcomment -%}
+    {%- if settings.page_transition_enabled -%}
     <link
       rel="expect"
       href="#MainContent"
       blocking="render"
       id="view-transition-render-blocker"
     >
+    {%- endif -%}
 
     {% if product.handle contains 'hydrate-electrolyte-drink-mix' %}
       {{ 'hydrate-subscription.css' | asset_url | stylesheet_tag }}
@@ -90,6 +93,8 @@ window['__cvg_shopify_info'] = {
     {% if settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add-modal' %}
     {% endif %}
+    {% comment %} AudioEye disabled 2026-12-08 — mobile-menu fix loops and freezes cart drawer on mobile. Re-enable once AudioEye removes rule 389b1887-a73a-4161-8b0b-4ce820034b3a {% endcomment %}
+{% comment %}
     <script type="text/javascript">
       !(function () {
         var b = function () {
@@ -108,5 +113,6 @@ window['__cvg_shopify_info'] = {
           : b();
       })();
     </script>
+    {% endcomment %}
   </body>
 </html>
