@@ -183,18 +183,6 @@
         "disabled": true,
         "settings": {}
       },
-      "10936144425145618957": {
-        "type": "shopify://apps/rebuy-personalization-engine/blocks/rebuy-ab-testing-embed/a26ae9b9-933b-40bf-bbc6-bf1220bbc4dc",
-        "disabled": false,
-        "settings": {
-          "rebuy_search_template_wrapper": ""
-        }
-      },
-      "10641372206048101839": {
-        "type": "shopify://apps/rebuy-personalization-engine/blocks/rebuy-global-embed/a26ae9b9-933b-40bf-bbc6-bf1220bbc4dc",
-        "disabled": false,
-        "settings": {}
-      },
       "8738194412764190774": {
         "type": "shopify://apps/corso/blocks/checkoutPlus/d0858149-d730-4311-938c-0b65107ad642",
         "disabled": false,
