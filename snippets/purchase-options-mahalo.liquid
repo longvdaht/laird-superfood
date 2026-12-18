@@ -2,12 +2,52 @@
   assign pov_product  = product
   assign pov_variant  = pov_product.selected_or_first_available_variant
   assign pov_first_group = pov_product.selling_plan_groups | first
+  assign pov_s90_plan = settings.supply90_plan_name | default: '90-Day Supply'
+
+  # A product with a 90-Day Supply carries a selling plan that only the 90-day variants have, so
+  # plans are then narrowed to the ones the regular variant is actually allocated to.
+  assign pov_has_s90 = false
+  for pov_v in pov_product.variants
+    if pov_v.metafields.custom.supply_90_variant.value != blank
+      assign pov_has_s90 = true
+      break
+    endif
+  endfor
+
+  assign pov_plan_ids = ''
+  if pov_has_s90
+    if pov_variant.metafields.custom.bag_count.value != blank
+      for pov_v in pov_product.variants
+        if pov_v.metafields.custom.bag_count.value == blank
+          assign pov_variant = pov_v
+          break
+        endif
+      endfor
+    endif
+    for pov_alloc in pov_variant.selling_plan_allocations
+      if pov_alloc.selling_plan.name != pov_s90_plan
+        assign pov_plan_ids = pov_plan_ids | append: pov_alloc.selling_plan.id | append: ','
+      endif
+    endfor
+  endif
+  assign pov_plan_ids = pov_plan_ids | split: ','
 
   assign pov_discount_pct = 0
   assign pov_sub_price    = nil
 
   unless pov_first_group == blank
     assign pov_first_plan = pov_first_group.selling_plans | first
+    if pov_has_s90
+      assign pov_first_plan = nil
+      for pov_grp in pov_product.selling_plan_groups
+        for pov_pln in pov_grp.selling_plans
+          assign pov_pln_id = pov_pln.id | append: ''
+          if pov_first_plan == nil and pov_plan_ids contains pov_pln_id
+            assign pov_first_plan = pov_pln
+          endif
+        endfor
+      endfor
+    endif
     unless pov_first_plan == blank
       # Dynamic pricing plans list one adjustment per stage, first order first (25% off the
       # first order, then 20%). Take the first so the badge matches the first order price the
@@ -23,16 +63,36 @@
     unless pov_variant == blank
       for pov_alloc in pov_variant.selling_plan_allocations
         unless pov_first_plan == blank
-          if pov_alloc.selling_plan_id == pov_first_plan.id
+          if pov_alloc.selling_plan.id == pov_first_plan.id
             assign pov_sub_price = pov_alloc.price
           endif
         endunless
       endfor
-      if pov_sub_price == nil and pov_variant.selling_plan_allocations.size > 0
-        assign pov_sub_price = pov_variant.selling_plan_allocations.first.price
+      if pov_sub_price == nil
+        for pov_alloc in pov_variant.selling_plan_allocations
+          if pov_alloc.selling_plan.name != pov_s90_plan
+            assign pov_sub_price = pov_alloc.price
+            break
+          endif
+        endfor
       endif
     endunless
   endunless
+
+  # Fallback when the plan carries no percentage adjustment to read: what the plan takes off the
+  # variant price, as the allocation reports it.
+  if pov_has_s90 and pov_discount_pct == 0 and pov_variant != blank
+    for pov_alloc in pov_variant.selling_plan_allocations
+      if pov_alloc.selling_plan.name == pov_s90_plan
+        continue
+      endif
+      if pov_alloc.compare_at_price > pov_alloc.price
+        assign pov_gap = pov_alloc.compare_at_price | minus: pov_alloc.price
+        assign pov_discount_pct = pov_gap | times: 100.0 | divided_by: pov_alloc.compare_at_price | round
+      endif
+      break
+    endfor
+  endif
 
   # Merchant-editable copy, set in the Theme editor on the product information section.
   # [discount] in any of these is replaced with the subscription discount read above.
@@ -125,10 +185,16 @@
 {%- endcapture -%}
 
 <fieldset
-  class="new-purchase-options"
+  class="new-purchase-options{% if pov_has_s90 %} new-purchase-options--plan{% endif %}"
   data-section-id="{{ section.id }}"
   style="display:none"
 >
+
+  {%- liquid
+    if pov_has_s90
+      assign pov_legend = section.settings.po_s90_legend
+    endif
+  -%}
 
   {%- if pov_legend != blank -%}
     <legend class="new-po-legend">{{ pov_legend }}</legend>
@@ -167,7 +233,10 @@
           <select class="new-po-frequency-select" id="new-po-freq-{{ section.id }}">
             {%- for grp in pov_product.selling_plan_groups -%}
               {%- for pln in grp.selling_plans -%}
-                <option value="{{ pln.id }}">{{ pln.name }}</option>
+                {%- assign pov_pln_id = pln.id | append: '' -%}
+                {%- if pov_has_s90 == false or pov_plan_ids contains pov_pln_id -%}
+                  <option value="{{ pln.id }}">{{ pln.name }}</option>
+                {%- endif -%}
               {%- endfor -%}
             {%- endfor -%}
           </select>
@@ -216,6 +285,33 @@
       {%- endif -%}
     </div>
   </div>
+
+  {%- if pov_has_s90 -%}
+    {%- render 'purchase-option-supply90', product: pov_product, section: section -%}
+
+    {%- comment -%} Every plan, and which of them each variant allows, for variant changes. {%- endcomment -%}
+    <template data-po-all-plans>
+      {%- for grp in pov_product.selling_plan_groups -%}
+        {%- for pln in grp.selling_plans -%}
+          <option value="{{ pln.id }}">{{ pln.name }}</option>
+        {%- endfor -%}
+      {%- endfor -%}
+    </template>
+    <script type="application/json" data-po-variant-plans>
+      {
+        {%- for pov_v in pov_product.variants -%}
+          "{{ pov_v.id }}": [
+            {%- assign pov_separator = '' -%}
+            {%- for pov_alloc in pov_v.selling_plan_allocations -%}
+              {%- if pov_alloc.selling_plan.name == pov_s90_plan -%}{%- continue -%}{%- endif -%}
+              {{- pov_separator -}}"{{ pov_alloc.selling_plan.id }}"
+              {%- assign pov_separator = ',' -%}
+            {%- endfor -%}
+          ]{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      }
+    </script>
+  {%- endif -%}
 
   <div class="new-po-option new-po-option--onetime" data-option="onetime">
     <label class="new-po-option__row">
@@ -285,9 +381,12 @@
           endif
 
           assign pov_v_sub = nil
-          if pov_v.selling_plan_allocations.size > 0
-            assign pov_v_sub = pov_v.selling_plan_allocations.first.price
-          endif
+          for pov_alloc in pov_v.selling_plan_allocations
+            if pov_alloc.selling_plan.name != pov_s90_plan
+              assign pov_v_sub = pov_alloc.price
+              break
+            endif
+          endfor
         -%}
         {%- capture pov_v_auto -%}
           {%- render 'auto-discount-price-value', product: pov_product, price: pov_v.price -%}

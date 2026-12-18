@@ -1,0 +1,440 @@
+{%- doc -%}
+  90-Day Supply option of the custom purchase options fieldset (purchase-options-mahalo.liquid).
+
+  It is a separate, subscription only variant. Data setup, per product:
+  - on each regular variant: `custom.supply_90_variant` (variant reference) -> its 90-day variant
+  - on each 90-day variant: `custom.bag_count`, `custom.serving_count` (integers),
+    `custom.price_per_serving` (optional decimal, in dollars), `custom.variant_hidden` = true,
+    and a 3 month selling plan.
+
+  Recharge attaches plans to the whole product, so every variant carries the 3 month plan. The
+  theme tells it apart by its name, which is set in Theme settings > 90-Day Supply ("90-Day Supply" by default): only the 90-day
+  variant is sold with it, and it is left out of the regular frequency lists (PDP and cart).
+
+  The card starts hidden. purchase-options-sync.liquid fills it from the JSON below for the
+  selected variant, and swaps the variant id and selling plan into the add to cart request.
+
+  @param {object} product - The product.
+  @param {object} section - The section holding the copy settings.
+{%- enddoc -%}
+
+{%- liquid
+  assign s90_plan_name = settings.supply90_plan_name | default: '90-Day Supply'
+  assign s90_title = section.settings.po_s90_title | default: '90-Day Supply'
+  assign s90_ribbon = section.settings.po_s90_ribbon
+  assign s90_badge_tpl = section.settings.po_s90_badge_text
+  assign s90_badge_color = section.settings.po_s90_badge_color
+  assign s90_subtitle_tpl = section.settings.po_s90_subtitle
+  assign s90_savings_tpl = section.settings.po_s90_savings_text
+  assign s90_note_tpl = section.settings.po_s90_note
+  assign s90_cta = section.settings.po_s90_cta | default: 'Add 90-day supply to cart'
+  assign s90_benefits = section.settings.po_s90_benefits | newline_to_br | strip_newlines | split: '<br />'
+-%}
+
+<div
+  class="new-po-option new-po-option--supply90"
+  data-option="supply90"
+  data-po-s90
+  hidden
+>
+  {%- if s90_ribbon != blank -%}
+    <span class="new-po-s90-ribbon">{{ s90_ribbon }}</span>
+  {%- endif -%}
+
+  <label class="new-po-option__row">
+    <input
+      type="radio"
+      class="new-po-radio-input"
+      name="new-po-{{ section.id }}"
+      value="supply90"
+      {% if section.settings.po_s90_preselect %}data-po-s90-preselect{% endif %}
+    >
+    <span class="new-po-radio-indicator" aria-hidden="true"></span>
+    <span class="new-po-option__title">
+      {{ s90_title }}
+      <span
+        class="new-po-discount-badge"
+        {% if s90_badge_color != blank %}style="background: {{ s90_badge_color }}"{% endif %}
+        data-po-s90-text="badge"
+      ></span>
+      <span class="new-po-s90-subtitle" data-po-s90-text="subtitle"></span>
+    </span>
+    <span class="new-po-prices">
+      <span class="new-po-price new-po-price--compare" data-po-s90-text="compare"></span>
+      <span class="new-po-price new-po-price--sub" data-po-s90-text="price"></span>
+      <span class="new-po-s90-per-bag" data-po-s90-text="perBag"></span>
+    </span>
+  </label>
+
+  <div class="new-po-option__body new-po-s90-body">
+    {%- if section.settings.po_s90_show_savings -%}
+      <p class="new-po-s90-savings" data-po-s90-text="savings"></p>
+    {%- endif -%}
+
+    {%- if s90_benefits.size > 0 -%}
+      <ul class="new-po-benefits-list">
+        {%- for s90_benefit in s90_benefits -%}
+          {%- assign s90_benefit_text = s90_benefit | strip -%}
+          {%- if s90_benefit_text != blank -%}
+            <li class="new-po-benefit">
+              <span class="new-po-s90-check" aria-hidden="true">✓</span>
+              <span>{{ s90_benefit_text }}</span>
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    {%- if section.settings.po_s90_show_table -%}
+      <div class="new-po-s90-table" data-po-s90-table>
+        <p class="new-po-s90-table__heading">{{ section.settings.po_s90_table_heading }}</p>
+        {%- assign s90_rows = 'supply,onetime,subscription' | split: ',' -%}
+        {%- for s90_row in s90_rows -%}
+          <div class="new-po-s90-table__row new-po-s90-table__row--{{ s90_row }}">
+            <span>
+              {%- case s90_row -%}
+                {%- when 'supply' -%}{{ section.settings.po_s90_row_supply }}
+                {%- when 'onetime' -%}{{ section.settings.po_s90_row_onetime }}
+                {%- else -%}{{ section.settings.po_s90_row_subscribe }}
+              {%- endcase -%}
+            </span>
+            <span class="new-po-s90-table__track">
+              <span class="new-po-s90-table__bar" data-po-s90-bar="{{ s90_row }}"></span>
+            </span>
+            <span data-po-s90-text="{{ s90_row }}Serving"></span>
+          </div>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{%- comment -%} Moved under the add to cart button by purchase-options-sync.liquid. {%- endcomment -%}
+<div class="new-po-s90-footer" data-po-s90-footer hidden>
+  <p class="new-po-s90-note" data-po-s90-note hidden></p>
+  <p class="new-po-s90-trust">
+    {%- if section.settings.po_s90_trust_secure != blank -%}
+      <span>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <rect x="2.5" y="6" width="9" height="6.5" rx="1.2"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/>
+        </svg>
+        {{ section.settings.po_s90_trust_secure }}
+      </span>
+    {%- endif -%}
+    {%- if section.settings.po_s90_trust_shipping != blank -%}
+      <span>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <path d="M1 1h8v8H1zM9 4h3l3 3v2H9"/><circle cx="4" cy="9.5" r="1.4"/><circle cx="12" cy="9.5" r="1.4"/>
+        </svg>
+        {{ section.settings.po_s90_trust_shipping }}
+      </span>
+    {%- endif -%}
+  </p>
+</div>
+
+<script type="application/json" data-po-s90-data>
+  {
+    {%- assign s90_first = true -%}
+    {%- for base in product.variants -%}
+      {%- liquid
+        assign target_ref = base.metafields.custom.supply_90_variant.value
+        assign target = nil
+        if target_ref != blank
+          for candidate in product.variants
+            if candidate.id == target_ref.id
+              assign target = candidate
+              break
+            endif
+          endfor
+        endif
+      -%}
+      {%- liquid
+        assign allocation = nil
+        if target
+          for candidate_allocation in target.selling_plan_allocations
+            if candidate_allocation.selling_plan.name == s90_plan_name
+              assign allocation = candidate_allocation
+              break
+            endif
+          endfor
+        endif
+      -%}
+      {%- if allocation == nil or target.available == false or base.available == false -%}
+        {%- continue -%}
+      {%- endif -%}
+      {%- liquid
+        assign bags = target.metafields.custom.bag_count.value | default: 3
+        assign servings = target.metafields.custom.serving_count.value | default: 0
+        assign s90_price = allocation.price
+        assign one_price = base.price
+        assign sub_price = base.price
+        for base_allocation in base.selling_plan_allocations
+          if base_allocation.selling_plan.name != s90_plan_name
+            assign sub_price = base_allocation.price
+            break
+          endif
+        endfor
+      -%}
+      {%- capture auto_s90 -%}{%- render 'auto-discount-price-value', product: product, price: s90_price, purchase_type: 'subscription' -%}{%- endcapture -%}
+      {%- capture auto_one -%}{%- render 'auto-discount-price-value', product: product, price: one_price -%}{%- endcapture -%}
+      {%- capture auto_sub -%}{%- render 'auto-discount-price-value', product: product, price: sub_price, purchase_type: 'subscription' -%}{%- endcapture -%}
+      {%- liquid
+        assign auto_s90 = auto_s90 | strip
+        assign auto_one = auto_one | strip
+        assign auto_sub = auto_sub | strip
+        if auto_s90 != blank
+          assign s90_price = auto_s90 | plus: 0
+        endif
+        if auto_one != blank
+          assign one_price = auto_one | plus: 0
+        endif
+        if auto_sub != blank
+          assign sub_price = auto_sub | plus: 0
+        endif
+
+        assign s90_compare = target.price
+        if target.compare_at_price > s90_compare
+          assign s90_compare = target.compare_at_price
+        endif
+        assign s90_save = s90_compare | minus: s90_price
+        assign s90_pct = 0
+        if s90_compare > 0
+          assign s90_pct = s90_save | times: 100.0 | divided_by: s90_compare | round
+        endif
+
+        assign per_bag = s90_price | times: 1.0 | divided_by: bags | round
+        assign price_text = s90_price | money_without_trailing_zeros
+        assign save_text = s90_save | money_without_trailing_zeros
+        assign per_bag_text = per_bag | money_without_trailing_zeros
+
+        assign badge = ''
+        assign savings = ''
+        if s90_save > 0
+          assign badge = s90_badge_tpl | replace: '[discount]', s90_pct
+          assign savings = s90_savings_tpl | replace: '[savings]', save_text
+        endif
+        assign subtitle = s90_subtitle_tpl | replace: '[bags]', bags | replace: '[servings]', servings
+        assign note = s90_note_tpl | replace: '[price]', price_text
+        assign cta = s90_cta | replace: '[price]', price_text | replace: '[bags]', bags
+
+        assign has_servings = false
+        if servings > 0
+          assign has_servings = true
+          assign per_bag_servings = servings | times: 1.0 | divided_by: bags
+          assign one_serving = one_price | divided_by: per_bag_servings | round
+          assign sub_serving = sub_price | divided_by: per_bag_servings | round
+          assign supply_serving = s90_price | times: 1.0 | divided_by: servings | round
+          assign override = target.metafields.custom.price_per_serving.value
+          if override
+            assign supply_serving = override | times: 100 | round
+          endif
+          assign max_serving = one_serving | at_least: sub_serving | at_least: supply_serving | at_least: 1
+        endif
+      -%}
+      {%- unless s90_first -%},{%- endunless -%}
+      {%- assign s90_first = false -%}
+      "{{ base.id }}": {
+        "id": {{ target.id }},
+        "plan": {{ allocation.selling_plan.id | json }},
+        "badge": {{ badge | json }},
+        "subtitle": {{ subtitle | json }},
+        "compare": {% if s90_save > 0 %}{{ s90_compare | money_without_trailing_zeros | json }}{% else %}""{% endif %},
+        "price": {{ price_text | json }},
+        "perBag": {{ section.settings.po_s90_per_bag | replace: '[price]', per_bag_text | json }},
+        "savings": {{ savings | json }},
+        "note": {{ note | json }},
+        "cta": {{ cta | json }}
+        {%- if has_servings -%}
+          ,"supplyServing": {{ supply_serving | money | json }}
+          ,"onetimeServing": {{ one_serving | money | json }}
+          ,"subscriptionServing": {{ sub_serving | money | json }}
+          ,"bars": {
+            "supply": {{ supply_serving | times: 100.0 | divided_by: max_serving }},
+            "onetime": {{ one_serving | times: 100.0 | divided_by: max_serving }},
+            "subscription": {{ sub_serving | times: 100.0 | divided_by: max_serving }}
+          }
+        {%- endif -%}
+      }
+    {%- endfor -%}
+  }
+</script>
+
+{% stylesheet %}
+  .new-po-option.new-po-option--supply90 {
+    position: relative;
+    overflow: visible;
+  }
+
+  .new-po-option--supply90[hidden],
+  .new-po-option--supply90:not(:has(.new-po-radio-input:checked)) :is(.new-po-s90-body, .new-po-s90-ribbon) {
+    display: none;
+  }
+
+  .new-po-s90-ribbon {
+    position: absolute;
+    top: 0;
+    right: 24px;
+    transform: translateY(-50%);
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: #003349;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .new-po-s90-subtitle {
+    flex-basis: 100%;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+  }
+
+  .new-po-s90-per-bag {
+    flex-basis: 100%;
+    text-align: right;
+    color: #b83249;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .new-po-s90-savings {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #fcf0cc;
+    font-weight: 600;
+  }
+
+  .new-po-s90-savings:empty {
+    display: none;
+  }
+
+  .new-po-s90-check {
+    display: inline-flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #b2d6e1;
+    font-size: 13px;
+  }
+
+  .new-po-s90-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid #dbe3e7;
+    color: #003349;
+    font-size: 14px;
+  }
+
+  .new-po-s90-table__heading {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .new-po-s90-table__row {
+    display: grid;
+    grid-template-columns: 8.5em 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .new-po-s90-table__row > span:first-child {
+    white-space: nowrap;
+  }
+
+  .new-po-s90-table__row--supply {
+    font-weight: 700;
+  }
+
+  .new-po-s90-table__track {
+    height: 12px;
+    border-radius: 999px;
+    background: #e9e6dd;
+    overflow: hidden;
+  }
+
+  .new-po-s90-table__bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #c6cdd2;
+  }
+
+  .new-po-s90-table__row--subscription .new-po-s90-table__bar {
+    background: #87a5b9;
+  }
+
+  .new-po-s90-table__row--supply .new-po-s90-table__bar {
+    background: #003349;
+  }
+
+  .new-po-s90-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    color: #3d5266;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .new-po-s90-footer[hidden],
+  .new-po-s90-note[hidden] {
+    display: none;
+  }
+
+  .new-po-s90-note,
+  .new-po-s90-trust {
+    margin: 0;
+  }
+
+  .new-po-s90-note {
+    color: #003349;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .new-po-s90-trust {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 20px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .new-po-s90-trust > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .new-po-s90-trust svg {
+    flex-shrink: 0;
+  }
+
+  /* The 90-day card only: its prices stack "per bag" under the price. */
+  .new-po-option--supply90 .new-po-prices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+
+  /* Express checkout buttons would buy the variant in the form, not the 90-day one. */
+  .po-supply90-active :is(.accelerated-checkout-block, shopify-accelerated-checkout) {
+    display: none !important;
+  }
+{% endstylesheet %}
