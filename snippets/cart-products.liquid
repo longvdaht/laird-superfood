@@ -204,6 +204,15 @@
                     assign compare_price = item.selling_plan_allocation.compare_at_price
                   endif
 
+                  # A 90-Day Supply line has its quantity locked to the bags, so it shows the line
+                  # total (3 bags) instead of the per bag price, to match the subtotal.
+                  assign s90_plan_name = settings.supply90_plan_name | default: '90-Day Supply'
+                  assign line_price = item.final_price
+                  if item.selling_plan_allocation.selling_plan.name == s90_plan_name
+                    assign compare_price = compare_price | times: item.quantity
+                    assign line_price = item.final_line_price
+                  endif
+
                   assign can_update_quantity = item.instructions.can_update_quantity | default: true, allow_false: true
                   assign can_remove = item.instructions.can_remove | default: true, allow_false: true
                   if is_gwp
@@ -246,14 +255,14 @@
 
                     <div class="cart-items__price">
                       {% unless is_gwp %}
-                        {% if compare_price > item.final_price %}
+                        {% if compare_price > line_price %}
                           <span class="visually-hidden">{{ 'content.price_regular' | t }}</span>
                           <s class="compare-at-price">{{ compare_price | money }}</s>
                           <span class="visually-hidden">{{ 'content.price_sale' | t }}</span>
-                          <span>{{ item.final_price | money }}</span>
+                          <span>{{ line_price | money }}</span>
                         {% else %}
                           <span class="visually-hidden">{{ 'content.price' | t }}</span>
-                          <span>{{ item.final_price | money }}</span>
+                          <span>{{ line_price | money }}</span>
                         {% endif %}
                       {% endunless %}
                     </div>

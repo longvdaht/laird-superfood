@@ -4,26 +4,24 @@
   assign pov_first_group = pov_product.selling_plan_groups | first
   assign pov_s90_plan = settings.supply90_plan_name | default: '90-Day Supply'
 
-  # A product with a 90-Day Supply carries a selling plan that only the 90-day variants have, so
-  # plans are then narrowed to the ones the regular variant is actually allocated to.
+  # A product has the 90-Day Supply when its variants can be sold with the 90-day selling plan.
+  # That plan is only used by the 90-Day card (3 bags of the selected variant), so the regular
+  # plan lists are narrowed to every other plan.
   assign pov_has_s90 = false
   for pov_v in pov_product.variants
-    if pov_v.metafields.custom.supply_90_variant.value != blank
-      assign pov_has_s90 = true
+    for pov_alloc in pov_v.selling_plan_allocations
+      if pov_alloc.selling_plan.name == pov_s90_plan
+        assign pov_has_s90 = true
+        break
+      endif
+    endfor
+    if pov_has_s90
       break
     endif
   endfor
 
   assign pov_plan_ids = ''
   if pov_has_s90
-    if pov_variant.metafields.custom.bag_count.value != blank
-      for pov_v in pov_product.variants
-        if pov_v.metafields.custom.bag_count.value == blank
-          assign pov_variant = pov_v
-          break
-        endif
-      endfor
-    endif
     for pov_alloc in pov_variant.selling_plan_allocations
       if pov_alloc.selling_plan.name != pov_s90_plan
         assign pov_plan_ids = pov_plan_ids | append: pov_alloc.selling_plan.id | append: ','

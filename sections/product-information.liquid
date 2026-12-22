@@ -948,7 +948,18 @@
       "info": "[discount] is replaced with the automatic discount. Only shown while one is running."
     }, {
       "type": "paragraph",
-      "content": "Shown only for variants that have the custom.supply_90_variant metafield."
+      "content": "Shown on products that have the 90-Day Supply plan in Recharge. Sold as the selected variant x bags."
+    },     {
+      "type": "number",
+      "id": "po_s90_bags",
+      "label": "Bags in a 90-day supply",
+      "default": 3
+    },     {
+      "type": "number",
+      "id": "po_s90_servings_per_bag",
+      "label": "Servings per bag",
+      "info": "Can be overridden per product with the custom.servings_per_bag metafield.",
+      "default": 19
     },     {
       "type": "text",
       "id": "po_s90_legend",
@@ -993,7 +1004,7 @@
       "type": "text",
       "id": "po_s90_subtitle",
       "label": "Subtitle",
-      "default": "[bags] bags · [servings] servings"
+      "default": "[bags] bags · [servings] servings · one shipment"
     },     {
       "type": "text",
       "id": "po_s90_per_bag",
@@ -1013,7 +1024,8 @@
       "type": "textarea",
       "id": "po_s90_benefits",
       "label": "90-Day benefits",
-      "info": "One benefit per line."
+      "info": "One benefit per line. Sample text: replace it with the final copy.",
+      "default": "Save 30% on every order\n3 bags delivered every 3 months\nCancel anytime"
     },     {
       "type": "checkbox",
       "id": "po_s90_show_table",
@@ -1028,7 +1040,7 @@
       "type": "text",
       "id": "po_s90_row_supply",
       "label": "90-Day row label",
-      "default": "90-Day Supply"
+      "default": "90-Day Prepaid"
     },     {
       "type": "text",
       "id": "po_s90_row_onetime",

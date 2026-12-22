@@ -22,24 +22,24 @@
     assign all_plans = all_plans | concat: group.selling_plans
   endfor
 
-  # Only the plans this variant may be sold with. The "90-Day Supply" plan sits on every variant
-  # (Recharge attaches plans per product) but belongs to the 90-day variant alone.
+  # The "90-Day Supply" plan sits on every variant (Recharge attaches plans per product) but is
+  # only sold through the PDP card, so it is offered only on a line that already carries it.
   assign s90_plan_name = settings.supply90_plan_name | default: '90-Day Supply'
-  assign is_s90_variant = false
-  if item.variant.metafields.custom.bag_count.value != blank
-    assign is_s90_variant = true
+  assign current_plan = item.selling_plan_allocation.selling_plan
+  assign is_s90_line = false
+  if current_plan and current_plan.name == s90_plan_name
+    assign is_s90_line = true
   endif
 
   assign allowed_ids = ''
   for allocation in item.variant.selling_plan_allocations
-    if allocation.selling_plan.name != s90_plan_name or is_s90_variant
+    if allocation.selling_plan.name != s90_plan_name or is_s90_line
       assign allowed_ids = allowed_ids | append: allocation.selling_plan.id | append: ','
     endif
   endfor
   assign allowed_ids = allowed_ids | split: ','
   assign allowed_plan_count = allowed_ids.size
 
-  assign current_plan = item.selling_plan_allocation.selling_plan
   assign first_plan = nil
   for plan in all_plans
     assign plan_id = plan.id | append: ''
@@ -49,7 +49,7 @@
   endfor
 
   # The 90-day supply is subscription only, so its line gets no switch to one-time.
-  assign is_subscription_only = is_s90_variant
+  assign is_subscription_only = is_s90_line
   assign discount_adjustment = first_plan.price_adjustments.first
 
   assign discount_text = 'Subscribe & Save'
@@ -127,7 +127,7 @@
       </div>
     {% endif %}
 
-    {% render 'cart-line-item-controls', item: item, can_update_quantity: can_update_quantity, can_remove: can_remove %}
+    {% render 'cart-line-item-controls', item: item, can_update_quantity: can_update_quantity, can_remove: can_remove, hide_quantity: is_s90_line %}
   </div>
 </cart-subscribe-toggle-component>
 

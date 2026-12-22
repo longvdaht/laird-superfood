@@ -444,7 +444,9 @@
 
     const syncAllLabels = () => document.querySelectorAll(ROOT_SELECTOR).forEach(safeSync);
 
-    const needsLabelSync = () => SHOW_PRICE_IN_BUTTON || Boolean(document.querySelector('[data-po-s90]'));
+    // Every product with the custom purchase options: the Recharge widget rewrites the label to
+    // "Add" after the page renders, so the one Liquid printed is put back.
+    const needsLabelSync = () => SHOW_PRICE_IN_BUTTON || Boolean(document.querySelector('.new-purchase-options'));
 
     // A morph can swap the form for a new node, which the old observer no longer sees.
     const observedForms = new WeakSet();
@@ -535,7 +537,8 @@
         if (checked.value === 'supply90') {
           const supply = getSupply90(sectionEl, poEl);
           if (supply) {
-            event.formData.set('id', supply.id);
+            const qty = parseInt(event.formData.get('quantity'), 10) || 1;
+            event.formData.set('quantity', String(qty * (supply.qty || 3)));
             event.formData.set('selling_plan', supply.plan);
           }
           return;
