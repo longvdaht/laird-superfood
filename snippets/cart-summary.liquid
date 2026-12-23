@@ -178,6 +178,27 @@
 </div>
 
 {% stylesheet %}
+  /* The Rebuy app embed used to style this button and is gone, so the theme does it. Corso
+     Checkout Plus hides the original button and shows a clone with the same classes, so this
+     targets the class, not the #checkout id. `display` is left alone so Corso can hide/show. */
+  .cart__ctas .rebuy-cart__checkout-button {
+    width: 100%;
+    height: clamp(25px, var(--height-buy-buttons, 40px), 40px);
+    border: 0;
+    border-radius: 2px;
+    background: #003349;
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .cart__ctas .rebuy-cart__checkout-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .cart-actions {
     display: block;
   }
@@ -196,7 +217,3 @@
     color: var(--color-foreground);
   }
 {% endstylesheet %}
-
-
-
-

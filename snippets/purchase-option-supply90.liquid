@@ -62,8 +62,10 @@
       <span class="new-po-s90-subtitle" data-po-s90-text="subtitle"></span>
     </span>
     <span class="new-po-prices">
-      <span class="new-po-price new-po-price--compare" data-po-s90-text="compare"></span>
-      <span class="new-po-price new-po-price--sub" data-po-s90-text="price"></span>
+      <span class="new-po-s90-price-line">
+        <span class="new-po-price new-po-price--compare" data-po-s90-text="compare"></span>
+        <span class="new-po-price new-po-price--sub" data-po-s90-text="price"></span>
+      </span>
       <span class="new-po-s90-per-bag" data-po-s90-text="perBag"></span>
     </span>
   </label>
@@ -295,7 +297,6 @@
   }
 
   .new-po-s90-per-bag {
-    flex-basis: 100%;
     text-align: right;
     color: #b83249;
     font-size: 13px;
@@ -437,10 +438,15 @@
   /* The 90-day card only: its prices stack "per bag" under the price. */
   .new-po-option--supply90 .new-po-prices {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .new-po-s90-price-line {
+    display: flex;
     align-items: baseline;
-    column-gap: 8px;
+    gap: 8px;
   }
 
   /* Narrow cards (tablet): the title keeps a readable width and the prices drop to their own line. */

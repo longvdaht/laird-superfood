@@ -38,12 +38,43 @@ class CartIcon extends Component {
   }
 
   /**
+   * Reads the visible item count from the cart section HTML returned by an add to cart request.
+   * @param {Record<string, string> | undefined} sections
+   * @returns {number | null} The count, or null when no section carries it.
+   */
+  #countFromSections(sections) {
+    if (!sections) return null;
+
+    for (const html of Object.values(sections)) {
+      if (typeof html !== 'string' || !html.includes('cartItemCount')) continue;
+
+      const text = new DOMParser().parseFromString(html, 'text/html').querySelector('[ref="cartItemCount"]')
+        ?.textContent;
+      const count = parseInt(text ?? '', 10);
+      if (!Number.isNaN(count)) return count;
+    }
+
+    return null;
+  }
+
+  /**
    * Handles the cart update event.
    * @param {CartUpdateEvent} event - The cart update event.
    */
   onCartUpdate = async (event) => {
     const itemCount = event.detail.data?.itemCount ?? 0;
     const comingFromProductForm = event.detail.data?.source === 'product-form-component';
+
+    // After an add, the response carries the rendered cart section, which holds the real item
+    // count. Use it instead of adding the quantity to what the bubble shows: that sum goes wrong
+    // when the quantity added is not what the cart gained (e.g. a 3 bag plan on quantity 1).
+    if (comingFromProductForm && !event.detail.data?.didError) {
+      const serverCount = this.#countFromSections(event.detail.data?.sections);
+      if (serverCount !== null) {
+        this.renderCartBubble(serverCount, false);
+        return;
+      }
+    }
 
     this.renderCartBubble(itemCount, comingFromProductForm);
   };
