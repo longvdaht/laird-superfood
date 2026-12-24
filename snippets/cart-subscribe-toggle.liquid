@@ -22,8 +22,34 @@
     assign all_plans = all_plans | concat: group.selling_plans
   endfor
 
+  # The "90-Day Supply" plan sits on every variant (Recharge attaches plans per product) but is
+  # only sold through the PDP card, so it is offered only on a line that already carries it.
+  assign s90_plan_name = settings.supply90_plan_name | default: '90-Day Supply'
   assign current_plan = item.selling_plan_allocation.selling_plan
-  assign first_plan = all_plans.first
+  assign is_s90_line = false
+  if current_plan and current_plan.name == s90_plan_name
+    assign is_s90_line = true
+  endif
+
+  assign allowed_ids = ''
+  for allocation in item.variant.selling_plan_allocations
+    if allocation.selling_plan.name != s90_plan_name or is_s90_line
+      assign allowed_ids = allowed_ids | append: allocation.selling_plan.id | append: ','
+    endif
+  endfor
+  assign allowed_ids = allowed_ids | split: ','
+  assign allowed_plan_count = allowed_ids.size
+
+  assign first_plan = nil
+  for plan in all_plans
+    assign plan_id = plan.id | append: ''
+    if first_plan == nil and allowed_ids contains plan_id
+      assign first_plan = plan
+    endif
+  endfor
+
+  # The 90-day supply is subscription only, so its line gets no switch to one-time.
+  assign is_subscription_only = is_s90_line
   assign discount_adjustment = first_plan.price_adjustments.first
 
   assign discount_text = 'Subscribe & Save'
@@ -39,25 +65,31 @@
   data-quantity="{{ item.quantity }}"
   data-default-plan-id="{{ first_plan.id }}"
 >
-  <label class="cart-subscribe-toggle__label">
-    <input
-      type="checkbox"
-      class="cart-subscribe-toggle__input"
-      ref="checkbox"
-      on:change="/toggle"
-      {% if current_plan %}
-        checked
-      {% endif %}
-    >
-    <span
-      class="cart-subscribe-toggle__pill"
-      aria-hidden="true"
-    ></span>
-    <span class="cart-subscribe-toggle__text">{{ discount_text }}</span>
-  </label>
+  {% if is_subscription_only %}
+    {% if current_plan %}
+      <span class="cart-subscribe-toggle__text">{{ current_plan.name }}</span>
+    {% endif %}
+  {% elsif allowed_plan_count > 0 %}
+    <label class="cart-subscribe-toggle__label">
+      <input
+        type="checkbox"
+        class="cart-subscribe-toggle__input"
+        ref="checkbox"
+        on:change="/toggle"
+        {% if current_plan %}
+          checked
+        {% endif %}
+      >
+      <span
+        class="cart-subscribe-toggle__pill"
+        aria-hidden="true"
+      ></span>
+      <span class="cart-subscribe-toggle__text">{{ discount_text }}</span>
+    </label>
+  {% endif %}
 
   <div class="cart-items__bottom-row">
-    {% if all_plans.size > 1 %}
+    {% if allowed_plan_count > 1 and is_subscription_only == false %}
       <div
         class="cart-subscribe-toggle__frequency-wrap"
         ref="frequencyWrap"
@@ -71,6 +103,10 @@
           on:change="/changeFrequency"
         >
           {% for plan in all_plans %}
+            {% assign plan_id = plan.id | append: '' %}
+            {% unless allowed_ids contains plan_id %}
+              {% continue %}
+            {% endunless %}
             <option
               value="{{ plan.id }}"
               {% if plan.id == current_plan.id %}
@@ -91,7 +127,7 @@
       </div>
     {% endif %}
 
-    {% render 'cart-line-item-controls', item: item, can_update_quantity: can_update_quantity, can_remove: can_remove %}
+    {% render 'cart-line-item-controls', item: item, can_update_quantity: can_update_quantity, can_remove: can_remove, hide_quantity: is_s90_line %}
   </div>
 </cart-subscribe-toggle-component>
 

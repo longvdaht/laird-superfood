@@ -447,7 +447,19 @@ class ProductFormComponent extends Component {
     const { variantId, addToCartButtonContainer } = this.refs;
 
     const currentAddToCartButton = addToCartButtonContainer?.refs.addToCartButton;
-    const newAddToCartButton = event.detail.data.html.querySelector('[ref="addToCartButton"]');
+    // The first `addToCartButton` of the page is not necessarily this form's: the quick add buttons of
+    // the cart drawer's cross sell come first in the markup and would overwrite this label ("Add").
+    const newHtml = event.detail.data.html;
+    // The cross sell can list this very product, so the product id alone is not enough either:
+    // skip buttons inside the cart drawer, the cross sell and quick add.
+    const OTHER_BUTTONS = 'cart-drawer-component, [class*="cart-cross-sell"], quick-add-component, dialog';
+    const sameProductButtons = Array.from(
+      newHtml.querySelectorAll(`product-form-component[data-product-id="${this.dataset.productId}"] [ref="addToCartButton"]`)
+    );
+    const newAddToCartButton =
+      sameProductButtons.find((button) => !button.closest(OTHER_BUTTONS)) ??
+      sameProductButtons[0] ??
+      newHtml.querySelector('[ref="addToCartButton"]');
 
     // Update the variant ID
     variantId.value = event.detail.resource?.id ?? '';

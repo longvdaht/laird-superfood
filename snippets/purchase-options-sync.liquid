@@ -136,6 +136,12 @@
     };
 
     const syncPurchaseOption = (value) => {
+      // The 90-day variant goes into the request directly (see 'formdata'), the widget has no
+      // option for it.
+      if (value === 'supply90') {
+        pendingPurchaseOption = null;
+        return;
+      }
       pendingPurchaseOption = value;
       scheduleFlush();
     };
@@ -146,10 +152,121 @@
       if (checked && subscribeBody) subscribeBody.style.display = checked.value === 'subscription' ? '' : 'none';
     };
 
+    // --- 90-Day Supply (purchase-option-supply90.liquid) ---
+
+    const readJson = (el) => {
+      try {
+        return el ? JSON.parse(el.textContent) : null;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const currentVariantId = (sectionEl) =>
+      sectionEl?.querySelector(`${VARIANT_RADIO_SELECTOR}:checked`)?.getAttribute('data-variant-id') ||
+      sectionEl?.querySelector('product-form-component input[ref="variantId"]')?.value;
+
+    const getSupply90 = (sectionEl, poEl) =>
+      readJson(poEl.querySelector('[data-po-s90-data]'))?.[String(currentVariantId(sectionEl))] || null;
+
+    const selectedSupply90 = (sectionEl) => {
+      const poEl = sectionEl.querySelector('.new-purchase-options');
+      if (!poEl?.querySelector('.new-po-radio-input[value="supply90"]:checked')) return null;
+      return getSupply90(sectionEl, poEl);
+    };
+
+    // Frequencies differ per variant once a product has a 90-day one.
+    const updateFrequencies = (sectionEl, poEl) => {
+      const select = poEl.querySelector('.new-po-frequency-select');
+      const allPlans = poEl.querySelector('[data-po-all-plans]');
+      const allowed = readJson(poEl.querySelector('[data-po-variant-plans]'))?.[String(currentVariantId(sectionEl))];
+      if (!select || !allPlans || !allowed) return;
+
+      const options = [...allPlans.content.querySelectorAll('option')].filter((o) => allowed.includes(o.value));
+      const signature = (list) => [...list].map((o) => o.value).join(',');
+      if (signature(select.options) === signature(options)) return;
+
+      // Plan ids can differ between variants, so keep the customer's choice by its name.
+      const previousName = select.selectedOptions[0]?.textContent;
+      select.replaceChildren(...options.map((o) => o.cloneNode(true)));
+      const same = [...select.options].find((o) => o.textContent === previousName);
+      if (same) select.value = same.value;
+      if (select.value) syncFrequency(select.value);
+    };
+
+    // The billing note and trust line belong under the add to cart button, outside the fieldset.
+    const placeFooter = (sectionEl, poEl) => {
+      const footer = poEl.querySelector('[data-po-s90-footer]');
+      const form = sectionEl.querySelector('product-form-component');
+      if (!footer || !form) return;
+      // A morph renders a fresh footer in the fieldset, so drop the one moved out earlier.
+      sectionEl.querySelectorAll('[data-po-s90-footer]').forEach((el) => el !== footer && el.remove());
+      footer.hidden = false;
+      form.after(footer);
+    };
+
+    const updateNote = (sectionEl) => {
+      const note = sectionEl?.querySelector('[data-po-s90-note]');
+      if (!note) return;
+      const text = selectedSupply90(sectionEl)?.note || '';
+      setText(note, text);
+      note.hidden = !text;
+    };
+
+    // The 90-day card is preselected once per page, not again after every re-render.
+    let s90Preselected = false;
+
+    const updateSupply90 = (sectionEl, poEl) => {
+      if (!sectionEl) return;
+      const card = poEl.querySelector('[data-po-s90]');
+      if (!card) return;
+
+      updateFrequencies(sectionEl, poEl);
+      placeFooter(sectionEl, poEl);
+      sectionEl.classList.add('po-has-supply90');
+
+      const data = getSupply90(sectionEl, poEl);
+      const radio = card.querySelector('.new-po-radio-input');
+      card.hidden = !data;
+
+      if (!data) {
+        if (radio.checked) {
+          const fallback = poEl.querySelector('.new-po-radio-input[value="subscription"]');
+          fallback.checked = true;
+          fallback.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
+
+      card.querySelectorAll('[data-po-s90-text]').forEach((el) => {
+        setText(el, data[el.dataset.poS90Text] || '');
+        el.style.display = data[el.dataset.poS90Text] ? '' : 'none';
+      });
+      const table = card.querySelector('[data-po-s90-table]');
+      if (table) table.style.display = data.bars ? '' : 'none';
+      card.querySelectorAll('[data-po-s90-bar]').forEach((el) => {
+        el.style.width = `${data.bars?.[el.dataset.poS90Bar] ?? 0}%`;
+      });
+
+      // Preselect once per page load, never over a choice the customer has made since.
+      if (radio.hasAttribute('data-po-s90-preselect')) {
+        radio.removeAttribute('data-po-s90-preselect');
+        if (!s90Preselected) {
+          s90Preselected = true;
+          radio.checked = true;
+        }
+      }
+    };
+
     const updatePrices = () => {
       const sectionEl = getSection();
 
       getPoEls().forEach((poEl) => {
+        updateSupply90(sectionEl, poEl);
+        updateSubscribeBody(poEl);
+        sectionEl?.classList.toggle('po-supply90-active', Boolean(selectedSupply90(sectionEl)));
+        updateNote(sectionEl);
+
         const prices = readVariantPrices(sectionEl, poEl);
         if (!prices) return;
 
@@ -192,6 +309,7 @@
         rcWidget.style.setProperty('display', 'none', 'important');
         poEl.style.display = '';
 
+        updateSupply90(getSection(), poEl);
         updateSubscribeBody(poEl);
 
         // Tell the widget, which may be a fresh one, what our fieldset says.
@@ -215,6 +333,9 @@
         if (target.matches('.new-po-radio-input') && target.checked) {
           syncPurchaseOption(target.value);
           updateSubscribeBody(poEl);
+          const sectionEl = poEl.closest(ROOT_SELECTOR);
+          sectionEl?.classList.toggle('po-supply90-active', Boolean(selectedSupply90(sectionEl)));
+          updateNote(sectionEl);
         }
         return;
       }
@@ -223,7 +344,18 @@
     });
 
     document.addEventListener('variant:update', (event) => {
-      if (event.target instanceof Element && event.target.closest(`${ROOT_SELECTOR} .variant-picker`)) updatePrices();
+      if (event.target instanceof Element && event.target.closest(`${ROOT_SELECTOR} .variant-picker`)) {
+        updatePrices();
+        // Dropdown pickers leave the new id to the product form, which may run after us.
+        setTimeout(() => {
+          updatePrices();
+          // The variant change re-renders the form, so the old observer watches a dead node.
+          initAddToCartLabel();
+          syncAllLabels();
+        }, 0);
+        // The Recharge widget rewrites the label a moment after the re-render.
+        [300, 1000, 2500].forEach((ms) => setTimeout(syncAllLabels, ms));
+      }
     });
 
     document.addEventListener('click', (event) => {
@@ -267,12 +399,29 @@
     const updateAddToCartText = (sectionEl) => {
       const textEl = sectionEl.querySelector('.add-to-cart-button .add-to-cart-text__content');
       if (!textEl) return false;
+      // Products without a 90-day option keep the label exactly as before.
+      if (!needsLabelSync()) return true;
+
+      // Whatever Liquid put on the button, so a pre-order product keeps saying "Pre-Order".
+      const baseLabel = textEl.dataset.baseLabel || 'Add To Cart';
+
+      const supply = selectedSupply90(sectionEl);
+      if (supply) {
+        textEl.dataset.poS90Label = 'true';
+        setText(textEl, supply.cta);
+        return true;
+      }
+      delete textEl.dataset.poS90Label;
+      if (!SHOW_PRICE_IN_BUTTON) {
+        // The Recharge widget rewrites the label after the page renders ("Add to cart" turns into
+        // "Add"), so put back the one Liquid printed.
+        setText(textEl, baseLabel);
+        return true;
+      }
 
       const priceText = getSelectedVariantPriceText(sectionEl);
       if (!priceText) return true;
 
-      // Whatever Liquid put on the button, so a pre-order product keeps saying "Pre-Order".
-      const baseLabel = textEl.dataset.baseLabel || 'Add To Cart';
       const label = `${baseLabel} - ${priceText}`;
 
       // The observer below watches this very element, so writing the same text again would
@@ -295,13 +444,18 @@
 
     const syncAllLabels = () => document.querySelectorAll(ROOT_SELECTOR).forEach(safeSync);
 
+    // Every product with the custom purchase options: the Recharge widget rewrites the label to
+    // "Add" after the page renders, so the one Liquid printed is put back.
+    const needsLabelSync = () => SHOW_PRICE_IN_BUTTON || Boolean(document.querySelector('.new-purchase-options'));
+
     // A morph can swap the form for a new node, which the old observer no longer sees.
     const observedForms = new WeakSet();
 
     // Returns false while the buy buttons have not been parsed yet.
     const initAddToCartLabel = () => {
-      // When off, the button keeps whatever label Liquid rendered ("Add to cart", "Pre-Order").
-      if (!SHOW_PRICE_IN_BUTTON) return true;
+      // When off, the button keeps whatever label Liquid rendered ("Add to cart", "Pre-Order"),
+      // unless there is a 90-day option, which has its own label.
+      if (!needsLabelSync()) return true;
 
       const sections = document.querySelectorAll(ROOT_SELECTOR);
       if (!sections.length) return false;
@@ -328,24 +482,22 @@
       return attached;
     };
 
-    if (SHOW_PRICE_IN_BUTTON) {
-      document.addEventListener('change', (event) => {
-        const target = event.target;
-        if (!(target instanceof HTMLInputElement)) return;
-        if (target.matches('.new-po-radio-input')) {
-          syncAllLabels();
-        } else if (target.matches(VARIANT_RADIO_SELECTOR)) {
-          safeSync(target.closest(ROOT_SELECTOR));
-        }
-      });
+    document.addEventListener('change', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      if (target.matches('.new-po-radio-input')) {
+        syncAllLabels();
+      } else if (target.matches(VARIANT_RADIO_SELECTOR)) {
+        safeSync(target.closest(ROOT_SELECTOR));
+      }
+    });
 
-      document.addEventListener('click', (event) => {
-        const target = event.target;
-        if (target instanceof Element && target.closest('.variant-option__button-label')) {
-          safeSync(target.closest(ROOT_SELECTOR));
-        }
-      });
-    }
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('.variant-option__button-label')) {
+        safeSync(target.closest(ROOT_SELECTOR));
+      }
+    });
 
     // This snippet renders after the product details blocks, so the widget, the variant picker
     // and the buy buttons are already in the document: doing the work now puts the fieldset on
@@ -381,6 +533,16 @@
 
         const checked = poEl.querySelector('.new-po-radio-input:checked');
         if (!checked) return;
+
+        if (checked.value === 'supply90') {
+          const supply = getSupply90(sectionEl, poEl);
+          if (supply) {
+            const qty = parseInt(event.formData.get('quantity'), 10) || 1;
+            event.formData.set('quantity', String(qty * (supply.qty || 3)));
+            event.formData.set('selling_plan', supply.plan);
+          }
+          return;
+        }
 
         const planId = poEl.querySelector('.new-po-frequency-select')?.value;
         if (checked.value === 'subscription' && planId) {
